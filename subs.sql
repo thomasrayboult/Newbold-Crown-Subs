@@ -1,5 +1,10 @@
 -- Newbold Crown Subs Tracker: secure login and payment permissions
--- Run this in Supabase SQL Editor AFTER the existing subs_state table has been created.
+-- Run this complete script in Supabase SQL Editor.
+create table if not exists public.subs_state (
+ id bigint primary key check (id = 1),
+ data jsonb not null,
+ updated_at timestamptz not null default now()
+);
 create extension if not exists pgcrypto with schema extensions;
 
 create table if not exists public.profiles (
@@ -132,3 +137,11 @@ grant select,insert,update on public.profiles,public.payment_requests,public.sub
 revoke all on public.subs_state from anon;
 revoke all on public.payment_requests from anon;
 revoke all on public.profiles from anon;
+
+-- Keep live updates enabled where Supabase Realtime is available.
+do $$
+begin
+ if not exists (select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='subs_state') then
+  alter publication supabase_realtime add table public.subs_state;
+ end if;
+end $$;
